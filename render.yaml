@@ -1,0 +1,117 @@
+# AgentSplit on Render: self-hosted Flagsmith with Experimentation, plus the
+# demo apps under test. One Blueprint, one click:
+#   https://render.com/deploy?repo=https://github.com/perfect7613/agentsplit
+#
+# Agent desktops are Render Sandboxes, created per run by the CLI
+# (`agentsplit desktop:build`, then `agentsplit run`), so they are not here.
+
+databases:
+  - name: agentsplit-flagsmith-db
+    plan: basic-1gb
+    region: oregon
+    postgresMajorVersion: "16"
+    databaseName: flagsmith
+    ipAllowList: []
+
+envVarGroups:
+  - name: agentsplit-flagsmith
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Encrypts warehouse credentials; must be identical on API and task processor.
+      - key: WAREHOUSE_CREDENTIALS_SECRET
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"
+      - key: ENVIRONMENT
+        value: production
+      # Experiments + the "Flagsmith database" event store (no extra warehouse to run).
+      - key: EXPERIMENTATION_ENABLED
+        value: "true"
+      - key: USE_POSTGRES_FOR_ANALYTICS
+        value: "true"
+      - key: TASK_RUN_METHOD
+        value: TASK_PROCESSOR
+      # Render mounts a fresh /tmp; the image's default metrics dir would not exist.
+      - key: PROMETHEUS_MULTIPROC_DIR
+        value: /dev/shm
+      # Render's proxy keeps upstream connections open longer than gunicorn's
+      # 2 s default; without this, bursts of SDK calls get intermittent 502s.
+      - key: GUNICORN_KEEP_ALIVE
+        value: "75"
+      # Several agents evaluate flags at once.
+      - key: GUNICORN_WORKERS
+        value: "4"
+      - key: GUNICORN_THREADS
+        value: "4"
+
+services:
+  - type: web
+    name: agentsplit-flagsmith
+    runtime: image
+    image:
+      url: docker.io/flagsmith/flagsmith:2.295.2
+    plan: standard
+    region: oregon
+    envVars:
+      - fromGroup: agentsplit-flagsmith
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agentsplit-flagsmith-db
+          property: connectionString
+
+  - type: worker
+    name: agentsplit-flagsmith-tasks
+    runtime: image
+    image:
+      url: docker.io/flagsmith/flagsmith:2.295.2
+    dockerCommand: flagsmith run-task-processor
+    plan: starter
+    region: oregon
+    envVars:
+      - fromGroup: agentsplit-flagsmith
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agentsplit-flagsmith-db
+          property: connectionString
+
+  # App under test for the orders-table experiment.
+  - type: web
+    name: agentsplit-console
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm ci --omit=dev
+    startCommand: node apps/console/src/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: AGENTSPLIT_TOKEN
+        generateValue: true
+      # Filled in after `agentsplit provision` prints the environment key.
+      - key: FLAGSMITH_ENVIRONMENT_KEY
+        sync: false
+      - key: FLAGSMITH_API_URL
+        sync: false
+
+  # Second app, to show reuse: same runner, different adapter.
+  - type: web
+    name: agentsplit-grocery
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm ci --omit=dev
+    startCommand: node examples/grocery/src/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: AGENTSPLIT_TOKEN
+        generateValue: true
+      - key: FLAGSMITH_ENVIRONMENT_KEY
+        sync: false
+      - key: FLAGSMITH_API_URL
+        sync: false

@@ -1,0 +1,8 @@
+{
+  "name": "@agentsplit/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@agentsplit/core": "*", "playwright": "^1.57.0" }
+}

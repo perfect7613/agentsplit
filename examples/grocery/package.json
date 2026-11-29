@@ -1,0 +1,8 @@
+{
+  "name": "@agentsplit/example-grocery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@agentsplit/core": "*", "@agentsplit/target-kit": "*", "@agentsplit/flagsmith": "*", "express": "^5.1.0" }
+}

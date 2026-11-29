@@ -1,0 +1,20 @@
+{
+  "name": "agentsplit",
+  "private": true,
+  "type": "module",
+  "description": "A/B test the screens AI agents use, with Flagsmith Experimentation.",
+  "workspaces": ["packages/*", "apps/*", "examples/*"],
+  "engines": { "node": ">=23.6" },
+  "scripts": {
+    "test": "node --test 'packages/*/test/*.test.ts' 'apps/*/test/*.test.ts'",
+    "typecheck": "tsc -p tsconfig.json",
+    "console": "node apps/console/src/server.ts",
+    "grocery": "node examples/grocery/src/server.ts",
+    "agentsplit": "node packages/cli/src/agentsplit.ts"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

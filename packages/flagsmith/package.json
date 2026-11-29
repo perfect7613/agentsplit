@@ -1,0 +1,8 @@
+{
+  "name": "@agentsplit/flagsmith",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@agentsplit/core": "*", "@flagsmith/nodejs": "^9.5.0" }
+}

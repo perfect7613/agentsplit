@@ -1,0 +1,19 @@
+{
+  "name": "FreshBasket: pack size picker",
+  "hypothesis": "Size chips (every pack size visible as a button) let agents buy the exact pack count asked for at least as often as a size dropdown.",
+  "flagsmith": {
+    "flag": "pack_picker",
+    "control": "dropdown",
+    "variations": [{ "key": "chips", "value": "chips" }]
+  },
+  "target": { "url": "https://agentsplit-grocery.onrender.com" },
+  "tasks": ["buy-packs"],
+  "difficulties": ["easy", "hard"],
+  "trials": 8,
+  "seed": 7,
+  "agent": { "harness": "codex", "model": "gpt-6.2-astra", "reasoningEffort": "low" },
+  "limits": { "seconds": 480 },
+  "budget": { "tokens": 1500000, "seconds": 300 },
+  "concurrency": 4,
+  "desktop": { "kind": "render-sandbox", "snapshot": "agentsplit-desktop", "plan": "1c-2g", "lifetimeSeconds": 7200 }
+}

@@ -1,0 +1,66 @@
+# Local self-hosted stack: Flagsmith (with Experimentation and the
+# "Flagsmith database" event store) plus the two demo targets.
+#
+#   docker compose -f deploy/docker-compose.yml up
+#   open http://localhost:8000            # Flagsmith; the first sign-up is the admin
+#
+# Same settings as render.yaml. Agent desktops still come from Render
+# Sandboxes, or use `--desktop local` for a headless browser on this machine.
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  DJANGO_SECRET_KEY: change-me-local-only
+  WAREHOUSE_CREDENTIALS_SECRET: change-me-local-only
+  DJANGO_ALLOWED_HOSTS: '*'
+  ENVIRONMENT: production
+  EXPERIMENTATION_ENABLED: 'true'
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  TASK_RUN_METHOD: TASK_PROCESSOR
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: password, POSTGRES_DB: flagsmith }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres'], interval: 2s, retries: 30 }
+
+  flagsmith:
+    image: docker.io/flagsmith/flagsmith:2.295.2
+    environment: *flagsmith-env
+    ports: ['8000:8000']
+    depends_on: { postgres: { condition: service_healthy } }
+
+  flagsmith-tasks:
+    image: docker.io/flagsmith/flagsmith:2.295.2
+    command: run-task-processor
+    environment: *flagsmith-env
+    depends_on: [flagsmith]
+
+  console:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    volumes: [..:/app]
+    command: sh -c "npm ci --omit=dev && node apps/console/src/server.ts"
+    environment:
+      PORT: '3000'
+      AGENTSPLIT_TOKEN: ${AGENTSPLIT_TOKEN:-local-dev-token}
+      FLAGSMITH_API_URL: http://flagsmith:8000/api/v1/
+      FLAGSMITH_ENVIRONMENT_KEY: ${CONSOLE_FLAGSMITH_KEY:-}
+      PUBLIC_URL: ${CONSOLE_PUBLIC_URL:-http://localhost:3000}
+    ports: ['3000:3000']
+
+  grocery:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    volumes: [..:/app]
+    command: sh -c "npm ci --omit=dev && node examples/grocery/src/server.ts"
+    environment:
+      PORT: '3001'
+      AGENTSPLIT_TOKEN: ${AGENTSPLIT_TOKEN:-local-dev-token}
+      FLAGSMITH_API_URL: http://flagsmith:8000/api/v1/
+      FLAGSMITH_ENVIRONMENT_KEY: ${GROCERY_FLAGSMITH_KEY:-}
+      PUBLIC_URL: ${GROCERY_PUBLIC_URL:-http://localhost:3001}
+    ports: ['3001:3001']
+
+volumes:
+  pgdata:

@@ -1,0 +1,53 @@
+{
+  "name": "Orders table redesign: can agents still do the job?",
+  "hypothesis": "The modern orders table (infinite scroll, instant filter, hover-revealed row actions, undo toasts) does not lower the share of agent sessions that leave a fully correct result within the token and time budget, compared with the classic table (pagination, search button, labelled buttons, confirm pages).",
+  "flagsmith": {
+    "flag": "orders_table",
+    "control": "classic",
+    "variations": [
+      {
+        "key": "modern",
+        "value": "modern"
+      }
+    ]
+  },
+  "target": {
+    "url": "https://agentsplit-console.onrender.com"
+  },
+  "tasks": [
+    "refund-line",
+    "hold-stale",
+    "hold-none",
+    "edit-address",
+    "release-hold",
+    "top-unpaid"
+  ],
+  "difficulties": [
+    "easy",
+    "hard"
+  ],
+  "trials": 144,
+  "seed": 20261129,
+  "agent": {
+    "harness": "codex",
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "low"
+  },
+  "limits": {
+    "seconds": 600
+  },
+  "budget": {
+    "tokens": 160000,
+    "seconds": 35
+  },
+  "concurrency": 6,
+  "desktop": {
+    "kind": "x11",
+    "plan": "8c-16g",
+    "note": "Runs inside the Render controller sandbox: one Xvfb display and Chromium profile per worker, fresh profile every trial."
+  },
+  "frozen": {
+    "on": "2026-11-29",
+    "from": "pilot-2: 36 trials on the Render controller, pooled across variants; budget = 75th percentile rounded up (154,280 tokens, 33.3 s)"
+  }
+}

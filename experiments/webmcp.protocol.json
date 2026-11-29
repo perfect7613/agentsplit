@@ -1,0 +1,56 @@
+{
+  "name": "WebMCP tools vs computer use only",
+  "hypothesis": "Registering WebMCP tools on the orders console (flag webmcp_tools = on) raises the share of agent sessions that leave a fully correct result within the token and time budget by at least 20% (relative), and lowers tokens per session, compared with computer use only (off). The tools can do exactly what the screen can do; only the interface differs. Same six tasks, same agent, same 160k-token / 35-second budget as the layout experiment, measured over 144 trials.",
+  "flagsmith": {
+    "flag": "webmcp_tools",
+    "control": "off",
+    "variations": [
+      {
+        "key": "on",
+        "value": "on"
+      }
+    ],
+    "fixed": {
+      "orders_table": "modern"
+    }
+  },
+  "target": {
+    "url": "https://agentsplit-console.onrender.com"
+  },
+  "tasks": [
+    "refund-line",
+    "hold-stale",
+    "hold-none",
+    "edit-address",
+    "release-hold",
+    "top-unpaid"
+  ],
+  "difficulties": [
+    "easy",
+    "hard"
+  ],
+  "trials": 144,
+  "seed": 20261201,
+  "agent": {
+    "harness": "codex",
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "low"
+  },
+  "limits": {
+    "seconds": 600
+  },
+  "budget": {
+    "tokens": 160000,
+    "seconds": 35
+  },
+  "concurrency": 6,
+  "desktop": {
+    "kind": "x11",
+    "plan": "8c-16g",
+    "note": "Runs inside the Render controller sandbox: one Xvfb display and Chromium profile per worker, fresh profile every trial."
+  },
+  "frozen": {
+    "on": "2026-11-29",
+    "from": "Declared before any WebMCP trial: the budget is the one frozen for the layout experiment (computer use, pilot 2), so both experiments are judged against the same bar."
+  }
+}
