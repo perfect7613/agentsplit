@@ -449,3 +449,7 @@ npm run typecheck
 ## License
 
 MIT
+
+## AI usage
+
+Claude was used to help with parts of making this project.
